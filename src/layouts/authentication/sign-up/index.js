@@ -1,25 +1,111 @@
-import { Link } from "react-router-dom";
-
-// @mui material components
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import Card from "@mui/material/Card";
 import Checkbox from "@mui/material/Checkbox";
+import CircularProgress from "@mui/material/CircularProgress";
+import MenuItem from "@mui/material/MenuItem";
+import Select from "@mui/material/Select";
+import InputLabel from "@mui/material/InputLabel";
+import FormControl from "@mui/material/FormControl";
+import Swal from "sweetalert2";
 
-// Material Dashboard 2 React components
 import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
 import MDInput from "components/MDInput";
 import MDButton from "components/MDButton";
 
-// Authentication layout components
-import CoverLayout from "layouts/authentication/components/CoverLayout";
+import { registerUser } from "api";
 
-// Images
-import bgImage from "assets/images/bg-sign-up-cover.jpeg";
+function RegisterPage() {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-function Cover() {
+  const validateForm = () => {
+    if (!email || !password || !role) {
+      Swal.fire({
+        icon: "warning",
+        title: "Form belum lengkap",
+        text: "Harap isi semua field terlebih dahulu.",
+      });
+      return false;
+    }
+    if (!fullName) {
+      Swal.fire({
+        icon: "warning",
+        title: "Nama Lengkap Kosong",
+        text: "Harap isi nama lengkap Anda.",
+      });
+      return false;
+    }
+    if (!agree) {
+      Swal.fire({
+        icon: "warning",
+        title: "Persetujuan Diperlukan",
+        text: "Anda harus menyetujui Terms and Conditions.",
+      });
+      return false;
+    }
+    if (password.length < 6) {
+      Swal.fire({
+        icon: "warning",
+        title: "Password Terlalu Pendek",
+        text: "Password minimal 6 karakter.",
+      });
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+    setLoading(true);
+
+    try {
+      const res = await registerUser(email, password, role, fullName);
+
+      if (res.message === "User berhasil didaftarkan") {
+        Swal.fire({
+          icon: "success",
+          title: "Registrasi Berhasil 🎉",
+          text: `Akun berhasil dibuat. Username Anda adalah: ${res.user.username}`,
+          confirmButtonText: "Lanjut ke Login",
+        }).then(() => navigate("/authentication/sign-in"));
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Gagal Registrasi",
+          text: res.message || "Terjadi kesalahan pada server.",
+        });
+      }
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Koneksi Error",
+        text: "Tidak dapat terhubung ke server.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <CoverLayout image={bgImage}>
-      <Card>
+    <MDBox
+      display="flex"
+      justifyContent="center"
+      alignItems="center"
+      minHeight="100vh"
+      sx={{
+        background: "linear-gradient(135deg, #93b0caff 0%, #97b5ddff 100%)",
+        backgroundSize: "cover",
+      }}
+    >
+      <Card sx={{ width: "100%", maxWidth: 420, p: 2, boxShadow: 5 }}>
         <MDBox
           variant="gradient"
           bgColor="info"
@@ -28,36 +114,64 @@ function Cover() {
           mx={2}
           mt={-3}
           p={3}
-          mb={1}
+          mb={2}
           textAlign="center"
         >
           <MDTypography variant="h4" fontWeight="medium" color="white" mt={1}>
-            Join us today
+            Buat Akun Baru
           </MDTypography>
           <MDTypography display="block" variant="button" color="white" my={1}>
-            Enter your email and password to register
+            Daftar sebagai Buyer atau Seller
           </MDTypography>
         </MDBox>
-        <MDBox pt={4} pb={3} px={3}>
-          <MDBox component="form" role="form">
+
+        <MDBox px={3} pb={3}>
+          <form onSubmit={handleSubmit}>
             <MDBox mb={2}>
-              <MDInput type="text" label="Name" variant="standard" fullWidth />
+              <MDInput
+                type="text"
+                label="FullName"
+                variant="standard"
+                fullWidth
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
             </MDBox>
+
             <MDBox mb={2}>
-              <MDInput type="email" label="Email" variant="standard" fullWidth />
+              <MDInput
+                type="email"
+                label="Email"
+                variant="standard"
+                fullWidth
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </MDBox>
+
             <MDBox mb={2}>
-              <MDInput type="password" label="Password" variant="standard" fullWidth />
+              <MDInput
+                type="password"
+                label="Password"
+                variant="standard"
+                fullWidth
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </MDBox>
+
+            <FormControl fullWidth variant="standard" sx={{ mb: 2 }}>
+              <InputLabel id="role-label">Pilih Role</InputLabel>
+              <Select labelId="role-label" value={role} onChange={(e) => setRole(e.target.value)}>
+                <MenuItem value="buyer">Buyer</MenuItem>
+                <MenuItem value="seller">Seller</MenuItem>
+              </Select>
+            </FormControl>
+
             <MDBox display="flex" alignItems="center" ml={-1}>
-              <Checkbox />
-              <MDTypography
-                variant="button"
-                fontWeight="regular"
-                color="text"
-                sx={{ cursor: "pointer", userSelect: "none", ml: -1 }}
-              >
-                &nbsp;&nbsp;I agree the&nbsp;
+              <Checkbox checked={agree} onChange={() => setAgree(!agree)} />
+              <MDTypography variant="button" fontWeight="regular" color="text">
+                &nbsp;&nbsp;Saya setuju dengan&nbsp;
               </MDTypography>
               <MDTypography
                 component="a"
@@ -70,14 +184,16 @@ function Cover() {
                 Terms and Conditions
               </MDTypography>
             </MDBox>
+
             <MDBox mt={4} mb={1}>
-              <MDButton variant="gradient" color="info" fullWidth>
-                sign in
+              <MDButton type="submit" variant="gradient" color="info" fullWidth disabled={loading}>
+                {loading ? <CircularProgress size={24} color="inherit" /> : "Daftar"}
               </MDButton>
             </MDBox>
+
             <MDBox mt={3} mb={1} textAlign="center">
               <MDTypography variant="button" color="text">
-                Already have an account?{" "}
+                Sudah punya akun?{" "}
                 <MDTypography
                   component={Link}
                   to="/authentication/sign-in"
@@ -86,15 +202,15 @@ function Cover() {
                   fontWeight="medium"
                   textGradient
                 >
-                  Sign In
+                  Masuk
                 </MDTypography>
               </MDTypography>
             </MDBox>
-          </MDBox>
+          </form>
         </MDBox>
       </Card>
-    </CoverLayout>
+    </MDBox>
   );
 }
 
-export default Cover;
+export default RegisterPage;
